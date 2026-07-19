@@ -41,9 +41,21 @@ export const ingestData = async (req, res) => {
             ? `Device "${device.name}" reading (${value}${reading.unit}) exceeded max threshold (${max}${reading.unit})`
             : `Device "${device.name}" reading (${value}${reading.unit}) dropped below min threshold (${min}${reading.unit})`;
 
-        const emailSent = await sendEmail(req.user.email, `⚠️ Threshold Alert: ${device.name}`, message);
+        const alert = await Alert.create({
+          device: device._id,
+          value,
+          reason,
+          message,
+          emailSent: false,
+        });
 
-        const alert = await Alert.create({ device: device._id, value, reason, message, emailSent });
+        sendEmail(req.user.email, `⚠️ Threshold Alert: ${device.name}`, message)
+          .then((sent) => {
+            if (sent) {
+              Alert.findByIdAndUpdate(alert._id, { emailSent: true }).catch(() => {});
+            }
+          })
+          .catch((err) => console.error("Background email send failed:", err.message));
 
         io.to(`device:${device._id}`).emit("newAlert", {
           deviceId: device._id,

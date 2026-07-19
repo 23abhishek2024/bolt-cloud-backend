@@ -1,21 +1,20 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const sendEmail = async (to, subject, text) => {
   try {
-    await transporter.sendMail({
-      from: `"Bolt Cloud Alerts" <${process.env.EMAIL_USER}>`,
+    const { error } = await resend.emails.send({
+      from: "Bolt Cloud Alerts <onboarding@resend.dev>",
       to,
       subject,
       text,
     });
+
+    if (error) {
+      console.error("Failed to send email:", error.message);
+      return false;
+    }
     return true;
   } catch (err) {
     console.error("Failed to send email:", err.message);

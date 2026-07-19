@@ -1,3 +1,4 @@
+import { invalidateUserCache } from "../middleware/cache.js";
 import Alert from "../models/Alert.js";
 import Device from "../models/Device.js";
 
